@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>선문대 사냥꾼들 | SUNMOON EXPEDITION</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Pretendard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script>
+    // 확정 HEX 컬러 3종을 Tailwind 테마로 확장
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#1B3B2B',   // Primary: 다크 포레스트 그린
+            amber: '#D97706',    // Accent: 앰버 골드
+            mist: '#F4F6F3',     // Background: 미스티 라이트
+          },
+          fontFamily: {
+            sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 0. 가로 넘침(Horizontal Overflow) 원천 방지 및 360px 안정화 */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* 키보드 포커스 시 명확한 아웃라인 보장 (접근성) */
+    :focus-visible {
+      outline: 3px solid #D97706;
+      outline-offset: 2px;
+    }
+
+    /* 1. 첫 화면 제목: 0.8초 Fade In + 아래에서 위로 20px 이동 */
+    @keyframes heroFadeUp {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-title-anim {
+      animation: heroFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 2. 대표 이미지 카드 짧은 Floating 효과 (제한된 3회 반복 후 정지) */
+    @keyframes shortFloat {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-7px);
+      }
+    }
+
+    .hero-float-anim {
+      animation: shortFloat 2.4s ease-in-out 0.4s 3;
+    }
+
+    /* 3. 문의/지원 CTA 버튼 2회만 Pulse 효과 (가로 넘침 방지를 위해 scale 제거하고 shadow만 사용) */
+    @keyframes ctaPulseTwice {
+      0% {
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.65);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(217, 119, 6, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+      }
+    }
+
+    .cta-pulse-twice {
+      animation: ctaPulseTwice 1.4s ease-in-out 0.8s 2;
+    }
+
+    /* 4. IntersectionObserver 기반 Scroll Reveal (JS 미작동 시 기본 표시 보장) */
+    .js-enabled .reveal-item {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease-out, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-enabled .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 5. 상품 카드 Hover: 5px 떠오름 + 이미지 1.04배 확대 */
+    .product-card {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 16px 32px -8px rgba(27, 59, 43, 0.16);
+    }
+
+    .product-card-img {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .product-card:hover .product-card-img {
+      transform: scale(1.04);
+    }
+
+    /* 6. 시맨틱 FAQ (<details> & <summary>) 커스텀 스타일 및 키보드 포커스 */
+    details.faq-details > summary {
+      list-style: none;
+    }
+    details.faq-details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.faq-details[open] .faq-plus {
+      transform: rotate(45deg);
+    }
+
+    /* 7. 모바일 환경(767px 이하): 모든 내용 즉시 표시 및 Parallax/과도한 움직임 비활성화 */
+    @media (max-width: 767px) {
+      .js-enabled .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .hero-float-anim {
+        animation: none !important;
+        transform: none !important;
+      }
+      .hero-parallax-bg {
+        transform: none !important;
+        height: 100% !important;
+        top: 0 !important;
+      }
+    }
+
+    /* 8. 사용자 접근성 설정(prefers-reduced-motion) 시 스크롤/애니메이션 전면 제거 */
+    @media (prefers-reduced-motion: reduce) {
+      html, body {
+        scroll-behavior: auto !important;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .hero-title-anim,
+      .hero-float-anim,
+      .cta-pulse-twice {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .js-enabled .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .product-card:hover,
+      .product-card:hover .product-card-img,
+      .hero-parallax-bg {
+        transform: none !important;
+      }
+    }
+  </style>
+
+  <script>
+    // JavaScript 활성 상태 표시 (JS가 꺼져 있으면 .js-enabled가 붙지 않아 모든 콘텐츠가 즉시 보임)
+    document.documentElement.classList.add('js-enabled');
+
+    // 이미지 로드 실패(깨진 이미지) 시 SVG 데이터 URI 대체 이미지로 자동 복구하는 전역 핸들러
+    function handleImgFallback(imgEl, label) {
+      imgEl.onerror = null;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+        <rect width="640" height="400" fill="#1B3B2B"/>
+        <rect x="20" y="20" width="600" height="360" rx="16" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="8 6"/>
+        <text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" fill="#D97706" font-family="sans-serif" font-weight="bold" font-size="18">SUNMOON EXPEDITION</text>
+        <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#F4F6F3" font-family="sans-serif" font-size="15">${label}</text>
+      </svg>`;
+      imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+  </script>
+</head>
+<body class="bg-mist text-[#16241C] font-sans antialiased selection:bg-amber selection:text-white pb-24 md:pb-0">
+
+  <!-- 키보드 접근성을 위한 본문 바로가기(Skip Link) -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-amber focus:text-white focus:font-bold focus:shadow-lg"
+  >
+    본문 내용으로 바로가기
+  </a>
+
+  <!-- 상단 고정 내비게이션 헤더 (360px 뷰포트에서도 줄바꿈/넘침 없도록 최적화) -->
+  <header class="sticky top-0 z-50 bg-forest/95 backdrop-blur-md text-mist border-b border-mist/10">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-2">
+      <a href="#main" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-extrabold text-base sm:text-xl tracking-tight min-w-0">
+        <span class="whitespace-nowrap">선문대 사냥꾼들</span>
+        <span class="text-amber text-[11px] sm:text-sm font-bold uppercase tracking-wider truncate">SUNMOON EXPEDITION</span>
+      </a>
+
+      <!-- 모바일 메뉴 토글 버튼 (ARIA 접근성 속성 완비) -->
+      <button
+        id="menuToggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobileMenu"
+        aria-label="내비게이션 메뉴 열기"
+        class="md:hidden shrink-0 px-3 py-2 rounded-lg border border-mist/30 text-xs sm:text-sm font-semibold hover:border-amber hover:text-amber transition"
+      >
+        메뉴
+      </button>
+
+      <!-- 데스크톱 내비게이션 -->
+      <nav aria-label="주요 메뉴" class="hidden md:flex items-center gap-7 text-sm font-semibold">
+        <a href="#main" class="hover:text-amber transition">메인</a>
+        <a href="#tracks" class="hover:text-amber transition">상품(3대 트랙)</a>
+        <a href="#differentiators" class="hover:text-amber transition">차별점</a>
+        <a href="#faq" class="hover:text-amber transition">FAQ</a>
+        <a href="#contact" class="px-4 py-2 rounded-lg bg-amber text-white hover:opacity-90 transition">문의 및 예약</a>
+      </nav>
+    </div>
+
+    <!-- 모바일 드롭다운 메뉴 -->
+    <nav id="mobileMenu" aria-label="모바일 메뉴" class="hidden md:hidden bg-forest border-t border-mist/10 px-4 py-4 flex-col gap-2 text-sm font-semibold">
+      <a href="#main" class="py-2 px-2 rounded-lg hover:bg-mist/10 hover:text-amber transition">메인</a>
+      <a href="#tracks" class="py-2 px-2 rounded-lg hover:bg-mist/10 hover:text-amber transition">상품(3대 트랙)</a>
+      <a href="#differentiators" class="py-2 px-2 rounded-lg hover:bg-mist/10 hover:text-amber transition">차별점</a>
+      <a href="#faq" class="py-2 px-2 rounded-lg hover:bg-mist/10 hover:text-amber transition">FAQ</a>
+      <a href="#contact" class="py-2.5 mt-1 text-center rounded-lg bg-amber text-white">문의 및 예약</a>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- 1. 메인 영역 (Hero Section - 대형 hero.jpg 배경과 제목이 자연스럽게 섞이는 다층 그라데이션) -->
+    <section id="main" class="relative bg-forest text-mist min-h-[82vh] lg:min-h-[88vh] flex items-center py-20 sm:py-28 lg:py-32 px-4 sm:px-6 overflow-hidden">
+      <!-- 대형 배경 이미지 및 자연스러운 블렌딩 그라데이션 레이어 -->
+      <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <img
+          id="heroParallaxBg"
+          src="hero.jpg"
+          alt=""
+          onerror="this.style.display='none'"
+          class="hero-parallax-bg w-full h-full md:h-[118%] md:-top-[6%] relative object-cover object-center lg:object-[70%_center] opacity-80 scale-[1.02] will-change-transform"
+        />
+        <!-- 좌측 텍스트 가독성 확보 및 우측 이미지 노출을 위한 수평 그라데이션 -->
+        <div class="absolute inset-0 bg-gradient-to-r from-[#0E1F16] via-forest/80 to-forest/20"></div>
+        <!-- 상·하단 경계가 자연스럽게 녹아들도록 돕는 수직 그라데이션 -->
+        <div class="absolute inset-0 bg-gradient-to-t from-[#11261B] via-transparent to-[#11261B]/60"></div>
+        <!-- 제목 주변이 은은하게 어우러지도록 감싸는 방사형 비네팅 -->
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_75%_45%,transparent_15%,rgba(17,38,27,0.72)_85%)]"></div>
+      </div>
+
+      <div class="relative z-10 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end lg:items-center">
+        <div class="lg:col-span-8 min-w-0">
+          <span class="inline-block bg-amber/20 backdrop-blur-sm text-amber border border-amber/40 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-5 sm:mb-6">
+            선문대학교 실전 필드 탐사 크루 모집
+          </span>
+          <!-- 첫 화면 제목: 대형 배경 이미지 위에서 선명하고 깊이감 있게 어우러지도록 그림자 및 타이포그래피 강화 -->
+          <h1 class="hero-title-anim text-[30px] leading-[1.26] sm:text-5xl lg:text-6xl sm:leading-[1.16] font-black tracking-tight break-keep mb-5 sm:mb-6 drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+            강의실 밖 진짜 현장,<br />
+            <span class="text-amber">3대 필드 트랙</span>을 개척하다
+          </h1>
+          <p class="text-sm sm:text-lg lg:text-xl text-mist/95 leading-relaxed break-keep mb-8 sm:mb-9 max-w-xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
+            평범한 캠퍼스 루틴에서 벗어나 수변·계곡·산림 현장의 실제 문제를 해결하는 필드 미션 동아리, 선문대 사냥꾼들(SUNMOON EXPEDITION)과 함께하세요.
+          </p>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4">
+            <!-- 문의/예약 CTA 버튼: 2회 Pulse 강조 + 실제 예약 폼 URL 연결 -->
+            <a
+              href="https://forms.gle/sunmoon-smarttech-demo"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="지금 크루 예약 및 지원하기 (데모 링크, 새 창)"
+              class="cta-pulse-twice w-full sm:w-auto justify-center px-7 py-4 rounded-xl bg-amber text-white font-bold text-sm sm:text-base shadow-xl shadow-amber/30 hover:opacity-95 transition inline-flex items-center gap-2"
+            >
+              <span>지금 크루 예약/지원하기</span>
+              <span class="text-xs bg-black/25 px-2 py-0.5 rounded">데모</span>
+            </a>
+            <a
+              href="#tracks"
+              class="w-full sm:w-auto text-center px-7 py-4 rounded-xl border border-mist/45 bg-[#11261B]/55 backdrop-blur-md text-mist font-semibold text-sm sm:text-base hover:border-amber hover:text-amber transition"
+            >
+              3대 트랙 살펴보기
+            </a>
+          </div>
+        </div>
+
+        <!-- 우측 핵심 요약 카드 (배경 사진이 시원하게 보이도록 반투명 글래스 스타일로 경량화) -->
+        <div class="hero-float-anim lg:col-span-4 bg-[#11261B]/65 border border-mist/20 rounded-2xl p-5 sm:p-6 backdrop-blur-md shadow-2xl min-w-0">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h2 class="text-amber text-xs font-extrabold tracking-widest uppercase">EXPEDITION OVERVIEW</h2>
+            <span class="text-[11px] font-semibold text-mist/75">2026 CREW</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div class="bg-forest/75 border border-mist/10 p-3 sm:p-3.5 rounded-xl min-w-0">
+              <strong class="block text-base sm:text-lg font-extrabold text-white mb-0.5 truncate">3 Tracks</strong>
+              <span class="block text-[11px] sm:text-xs text-mist/80 break-keep">수변 · 계곡 · 산림 특화</span>
+            </div>
+            <div class="bg-forest/75 border border-mist/10 p-3 sm:p-3.5 rounded-xl min-w-0">
+              <strong class="block text-base sm:text-lg font-extrabold text-white mb-0.5 truncate">Small Team</strong>
+              <span class="block text-[11px] sm:text-xs text-mist/80 break-keep">소수정예 밀착 팀워크</span>
+            </div>
+            <div class="bg-forest/75 border border-mist/10 p-3 sm:p-3.5 rounded-xl min-w-0">
+              <strong class="block text-base sm:text-lg font-extrabold text-white mb-0.5 truncate">100% Field</strong>
+              <span class="block text-[11px] sm:text-xs text-mist/80 break-keep">현장 중심 실전 미션</span>
+            </div>
+            <div class="bg-forest/75 border border-mist/10 p-3 sm:p-3.5 rounded-xl min-w-0">
+              <strong class="block text-base sm:text-lg font-extrabold text-white mb-0.5 truncate">All Majors</strong>
+              <span class="block text-[11px] sm:text-xs text-mist/80 break-keep">전공 무관 열정 중심 선발</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 상품 영역 (3대 필드 트랙 프로그램 - Scroll Reveal + Hover 5px/1.04x) -->
+    <section id="tracks" class="py-16 sm:py-24 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal-item">
+          <span class="block text-amber font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-2">FIELD PROGRAMS</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-forest tracking-tight break-keep mb-3">선문대 사냥꾼들 3대 필드 트랙</h2>
+          <p class="text-[#52635A] max-w-2xl mb-10 sm:mb-12 text-sm sm:text-base break-keep">
+            각 지형과 생태 환경에 맞춰 설계된 3가지 핵심 탐사 프로그램 중 원하는 트랙을 선택해 활동합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <!-- 트랙 01: item1.jpg 상대경로 연결 -->
+          <article class="reveal-item product-card bg-white rounded-2xl overflow-hidden shadow-md border border-forest/10 flex flex-col min-w-0">
+            <div class="relative aspect-[16/10] bg-[#DCE3DD] overflow-hidden">
+              <span class="absolute top-3 left-3 z-10 bg-forest text-mist text-xs font-bold px-3 py-1.5 rounded-lg">
+                TRACK 01 · 수변
+              </span>
+              <img
+                src="item1.jpg"
+                alt="수변 트랙 - 뉴트리아 생태 모니터링 및 수변 탐사"
+                onerror="handleImgFallback(this, 'item1.jpg · 수변 트랙')"
+                class="product-card-img w-full h-full object-cover"
+              />
+            </div>
+            <div class="p-5 sm:p-6 flex-1 flex flex-col">
+              <h3 class="text-lg sm:text-xl font-bold text-forest mb-2.5 break-keep">수변 트랙 (Riparian Track)</h3>
+              <p class="text-[#52635A] text-sm leading-relaxed mb-6 flex-1 break-keep">
+                하천과 저수지 일대의 수변 생태계를 정밀 조사하고, 외래교란종(뉴트리아) 서식 흔적 추적 및 수변 환경 보전 미션을 수행합니다.
+              </p>
+              <div class="pt-4 border-t border-forest/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-forest">
+                <span class="truncate">주요 구역: 아산·천안 수변</span>
+                <span class="text-amber shrink-0">정원 6명</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 트랙 02: item2.jpg 상대경로 연결 -->
+          <article class="reveal-item product-card bg-white rounded-2xl overflow-hidden shadow-md border border-forest/10 flex flex-col min-w-0">
+            <div class="relative aspect-[16/10] bg-[#DCE3DD] overflow-hidden">
+              <span class="absolute top-3 left-3 z-10 bg-forest text-mist text-xs font-bold px-3 py-1.5 rounded-lg">
+                TRACK 02 · 계곡
+              </span>
+              <img
+                src="item2.jpg"
+                alt="계곡 트랙 - 가재 서식지 탐사 및 수계 트래킹"
+                onerror="handleImgFallback(this, 'item2.jpg · 계곡 트랙')"
+                class="product-card-img w-full h-full object-cover"
+              />
+            </div>
+            <div class="p-5 sm:p-6 flex-1 flex flex-col">
+              <h3 class="text-lg sm:text-xl font-bold text-forest mb-2.5 break-keep">계곡 트랙 (Valley Track)</h3>
+              <p class="text-[#52635A] text-sm leading-relaxed mb-6 flex-1 break-keep">
+                청정 계곡 수계의 지형과 수질 지표를 분석하며 지표종(가재) 서식 환경을 탐사하는 고몰입 계곡 트래킹 프로그램입니다.
+              </p>
+              <div class="pt-4 border-t border-forest/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-forest">
+                <span class="truncate">주요 구역: 광덕산·태학산 계곡</span>
+                <span class="text-amber shrink-0">정원 6명</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 트랙 03: item3.jpg 상대경로 연결 -->
+          <article class="reveal-item product-card bg-white rounded-2xl overflow-hidden shadow-md border border-forest/10 flex flex-col min-w-0">
+            <div class="relative aspect-[16/10] bg-[#DCE3DD] overflow-hidden">
+              <span class="absolute top-3 left-3 z-10 bg-forest text-mist text-xs font-bold px-3 py-1.5 rounded-lg">
+                TRACK 03 · 산림
+              </span>
+              <img
+                src="item3.jpg"
+                alt="산림 트랙 - 야생동물 이동 경로 분석 및 산림 탐사"
+                onerror="handleImgFallback(this, 'item3.jpg · 산림 트랙')"
+                class="product-card-img w-full h-full object-cover"
+              />
+            </div>
+            <div class="p-5 sm:p-6 flex-1 flex flex-col">
+              <h3 class="text-lg sm:text-xl font-bold text-forest mb-2.5 break-keep">산림 트랙 (Forest Track)</h3>
+              <p class="text-[#52635A] text-sm leading-relaxed mb-6 flex-1 break-keep">
+                산악 지형 독도법과 현장 데이터 기록을 바탕으로 야생동물(멧돼지 등) 이동 경로를 파악하고 산림 안전·생태 리포트를 제작합니다.
+              </p>
+              <div class="pt-4 border-t border-forest/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-forest">
+                <span class="truncate">주요 구역: 인근 산림 및 임도</span>
+                <span class="text-amber shrink-0">정원 6명</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 소개 및 차별점 영역 (Differentiators - Scroll Reveal) -->
+    <section id="differentiators" class="bg-white py-16 sm:py-24 px-4 sm:px-6 border-y border-forest/10">
+      <div class="max-w-6xl mx-auto">
+        <div class="reveal-item">
+          <span class="block text-amber font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-2">WHY EXPEDITION</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-forest tracking-tight break-keep mb-3">기존 동아리와 다른 3가지 차별점</h2>
+          <p class="text-[#52635A] max-w-2xl mb-10 sm:mb-12 text-sm sm:text-base break-keep">
+            단순 친목이나 이론 스터디가 아닌, 직접 발로 뛰며 기록하고 완수하는 실전형 탐사 문화를 지향합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+          <div class="reveal-item bg-mist p-6 sm:p-7 rounded-2xl border-l-4 border-amber min-w-0">
+            <div class="text-amber font-extrabold text-xs tracking-wider mb-2">POINT 01</div>
+            <h3 class="text-lg font-bold text-forest mb-2.5 break-keep">캠퍼스를 벗어난 실전 미션</h3>
+            <p class="text-[#52635A] text-sm leading-relaxed break-keep">
+              매달 정기 필드 출정을 통해 실제 자연 환경에서 데이터를 수집하고 팀별 탐사 로그를 완성합니다.
+            </p>
+          </div>
+
+          <div class="reveal-item bg-mist p-6 sm:p-7 rounded-2xl border-l-4 border-amber min-w-0">
+            <div class="text-amber font-extrabold text-xs tracking-wider mb-2">POINT 02</div>
+            <h3 class="text-lg font-bold text-forest mb-2.5 break-keep">소수정예 밀착 팀워크</h3>
+            <p class="text-[#52635A] text-sm leading-relaxed break-keep">
+              트랙별 소수 인원으로 팀을 구성해 모든 크루원이 수동적 참여자가 아닌 핵심 대원으로 역할을 맡습니다.
+            </p>
+          </div>
+
+          <div class="reveal-item bg-mist p-6 sm:p-7 rounded-2xl border-l-4 border-amber min-w-0">
+            <div class="text-amber font-extrabold text-xs tracking-wider mb-2">POINT 03</div>
+            <h3 class="text-lg font-bold text-forest mb-2.5 break-keep">장비·안전 프로토콜 완비</h3>
+            <p class="text-[#52635A] text-sm leading-relaxed break-keep">
+              초보자도 안전하게 참여할 수 있도록 사전 브리핑, 현장 안전 수칙 교육 및 공용 탐사 장비를 지원합니다.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FAQ 영역 (<details>와 <summary> 기반 키보드 접근 가능 토글) -->
+    <section id="faq" class="py-16 sm:py-24 px-4 sm:px-6">
+      <div class="max-w-4xl mx-auto">
+        <div class="reveal-item">
+          <span class="block text-amber font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-2">FAQ</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-forest tracking-tight break-keep mb-3">자주 묻는 질문</h2>
+          <p class="text-[#52635A] mb-8 sm:mb-10 text-sm sm:text-base break-keep">
+            지원 전 가장 많이 궁금해하시는 내용을 정리했습니다. 질문을 클릭하거나 Enter/Space 키로 펼쳐보세요.
+          </p>
+        </div>
+
+        <div class="space-y-3.5 sm:space-y-4">
+          <!-- FAQ 1 -->
+          <details class="faq-details bg-white rounded-2xl border border-forest/10 overflow-hidden shadow-sm">
+            <summary class="px-5 sm:px-6 py-4 sm:py-5 cursor-pointer flex items-center justify-between gap-4 font-bold text-forest text-sm sm:text-base select-none hover:bg-mist/60 transition">
+              <span class="break-keep">Q. 관련 전공생이 아니어도 지원할 수 있나요?</span>
+              <span aria-hidden="true" class="faq-plus shrink-0 text-amber text-xl font-bold transition-transform duration-200">+</span>
+            </summary>
+            <div class="px-5 sm:px-6 pb-5 text-sm text-[#52635A] leading-relaxed border-t border-forest/5 pt-3.5 break-keep">
+              네, 선문대학교 재학생 및 휴학생이라면 전공과 학년에 관계없이 누구나 지원 가능합니다. 기초 필드 교육과 안전 브리핑부터 함께 진행합니다.
+            </div>
+          </details>
+
+          <!-- FAQ 2 -->
+          <details class="faq-details bg-white rounded-2xl border border-forest/10 overflow-hidden shadow-sm">
+            <summary class="px-5 sm:px-6 py-4 sm:py-5 cursor-pointer flex items-center justify-between gap-4 font-bold text-forest text-sm sm:text-base select-none hover:bg-mist/60 transition">
+              <span class="break-keep">Q. 개인 아웃도어 장비가 없어도 활동이 가능한가요?</span>
+              <span aria-hidden="true" class="faq-plus shrink-0 text-amber text-xl font-bold transition-transform duration-200">+</span>
+            </summary>
+            <div class="px-5 sm:px-6 pb-5 text-sm text-[#52635A] leading-relaxed border-t border-forest/5 pt-3.5 break-keep">
+              기본적인 활동복과 운동화(또는 등산화)만 준비하시면, 트랙별 조사 도구와 무전기·안전 키트는 동아리 공용 장비로 제공됩니다.
+            </div>
+          </details>
+
+          <!-- FAQ 3 -->
+          <details class="faq-details bg-white rounded-2xl border border-forest/10 overflow-hidden shadow-sm">
+            <summary class="px-5 sm:px-6 py-4 sm:py-5 cursor-pointer flex items-center justify-between gap-4 font-bold text-forest text-sm sm:text-base select-none hover:bg-mist/60 transition">
+              <span class="break-keep">Q. 정기 활동 주기는 어떻게 되나요?</span>
+              <span aria-hidden="true" class="faq-plus shrink-0 text-amber text-xl font-bold transition-transform duration-200">+</span>
+            </summary>
+            <div class="px-5 sm:px-6 pb-5 text-sm text-[#52635A] leading-relaxed border-t border-forest/5 pt-3.5 break-keep">
+              격주 1회 캠퍼스 내 미션 브리핑 및 월 1~2회 주말 정기 필드 출정을 기본으로 운영하며, 중간·기말고사 기간에는 일정을 탄력적으로 조정합니다.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 문의 및 예약 영역 (Contact & Apply - 실제 예약 URL, 전화, 카카오 채널 연결 및 데모 표기) -->
+    <section id="contact" class="bg-forest text-mist py-16 sm:py-24 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto">
+        <span class="block text-amber font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-2">CONTACT & RESERVATION</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight break-keep mb-3">크루 예약 및 활동 문의</h2>
+        <p class="text-mist/80 max-w-2xl mb-10 sm:mb-12 text-sm sm:text-base break-keep">
+          공식 예약 폼, 전화 상담 또는 카카오톡 채널을 통해 빠르게 크루 합류 및 탐사 일정을 문의하실 수 있습니다.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+          <!-- 좌측 바로가기 CTA & 안내 채널 -->
+          <div class="lg:col-span-5 bg-mist/10 border border-mist/15 rounded-2xl p-5 sm:p-8 space-y-6 min-w-0">
+            <div>
+              <h3 class="text-amber font-bold text-lg mb-2">빠른 예약 및 공식 채널</h3>
+              <p class="text-xs text-mist/80 leading-relaxed break-keep">
+                ※ 현재 안내된 예약 링크와 연락처는 시연용 데모 정보이며 실제 접수가 진행되지 않습니다.
+              </p>
+            </div>
+
+            <!-- 주요 연결 버튼 3종 (예약 URL / 전화 / 카카오 채널 - 360px 줄바꿈 안전 설계) -->
+            <div class="flex flex-col gap-3">
+              <a
+                href="https://forms.gle/sunmoon-smarttech-demo"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="온라인 탐사 크루 예약 폼 바로가기 (데모 URL, 새 창)"
+                class="cta-pulse-twice w-full py-3.5 px-4 sm:px-5 rounded-xl bg-amber text-white font-bold text-sm sm:text-base flex items-center justify-between gap-2 hover:opacity-95 transition shadow-lg"
+              >
+                <span class="break-keep">온라인 탐사 크루 예약 폼</span>
+                <span class="shrink-0 text-[11px] sm:text-xs bg-black/25 px-2 py-0.5 rounded">데모 URL</span>
+              </a>
+
+              <a
+                href="tel:041-530-0000"
+                aria-label="전화 문의 041-530-0000 (데모 전화)"
+                class="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-white text-forest font-bold text-sm sm:text-base flex items-center justify-between gap-2 hover:bg-mist transition"
+              >
+                <span class="break-keep">전화 문의: 041-530-0000</span>
+                <span class="shrink-0 text-[11px] sm:text-xs bg-forest/10 text-forest px-2 py-0.5 rounded">데모 전화</span>
+              </a>
+
+              <a
+                href="https://pf.kakao.com/_sunmoon_smarttech"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="카카오톡 채널 1대1 상담 (데모 채널, 새 창)"
+                class="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-[#FEE500] text-[#191919] font-bold text-sm sm:text-base flex items-center justify-between gap-2 hover:opacity-95 transition"
+              >
+                <span class="break-keep">카카오톡 채널 1:1 상담</span>
+                <span class="shrink-0 text-[11px] sm:text-xs bg-black/10 px-2 py-0.5 rounded">데모 채널</span>
+              </a>
+            </div>
+
+            <!-- 상세 정보 (빈칸/미확인 연락처 데모 표기) -->
+            <ul class="space-y-3 pt-4 border-t border-mist/15 text-xs sm:text-sm text-mist/90">
+              <li class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <strong class="text-white">집결 거점:</strong>
+                <span>선문대학교 학생회관 인근 (미확정)</span>
+                <span class="bg-amber/25 text-amber border border-amber/40 text-[11px] font-bold px-2 py-0.5 rounded">데모</span>
+              </li>
+              <li class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <strong class="text-white">대표 전화:</strong>
+                <span>041-530-0000</span>
+                <span class="bg-amber/25 text-amber border border-amber/40 text-[11px] font-bold px-2 py-0.5 rounded">데모</span>
+              </li>
+              <li class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <strong class="text-white">이메일:</strong>
+                <span>미등록 (추후 공지)</span>
+                <span class="bg-amber/25 text-amber border border-amber/40 text-[11px] font-bold px-2 py-0.5 rounded">데모</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- 우측 사전 문의 작성 폼 (실제 접수 오인 방지 안내 명시) -->
+          <form id="applyForm" class="lg:col-span-7 bg-white text-[#16241C] rounded-2xl p-5 sm:p-8 shadow-xl space-y-4 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <h3 class="text-base sm:text-lg font-extrabold text-forest">간편 사전 문의 (데모 시뮬레이터)</h3>
+              <span class="text-[11px] sm:text-xs font-bold bg-amber/15 text-amber px-2.5 py-1 rounded-md">실제 접수 아님 · 데모</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="applicantName" class="block text-xs font-bold text-forest uppercase mb-1.5">이름 / 학번 (데모 입력)</label>
+                <input
+                  type="text"
+                  id="applicantName"
+                  placeholder="예: 홍길동 / 2026123456 (데모)"
+                  required
+                  class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber"
+                />
+              </div>
+              <div>
+                <label for="applicantContact" class="block text-xs font-bold text-forest uppercase mb-1.5">회신받을 연락처 (데모 입력)</label>
+                <input
+                  type="text"
+                  id="applicantContact"
+                  placeholder="미확인 시 데모 번호 입력"
+                  required
+                  class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="trackSelect" class="block text-xs font-bold text-forest uppercase mb-1.5">희망 필드 트랙</label>
+              <select
+                id="trackSelect"
+                required
+                class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber"
+              >
+                <option value="">트랙을 선택하세요</option>
+                <option value="TRACK 01 · 수변 트랙">TRACK 01 · 수변 트랙 (Riparian Track)</option>
+                <option value="TRACK 02 · 계곡 트랙">TRACK 02 · 계곡 트랙 (Valley Track)</option>
+                <option value="TRACK 03 · 산림 트랙">TRACK 03 · 산림 트랙 (Forest Track)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="applicantMsg" class="block text-xs font-bold text-forest uppercase mb-1.5">문의 내용</label>
+              <textarea
+                id="applicantMsg"
+                rows="3"
+                placeholder="궁금한 점을 적어주세요. (실제 예약은 상단 Google Forms 데모 링크를 이용하세요)"
+                class="w-full px-3.5 py-3 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-forest text-white font-bold text-sm sm:text-base hover:opacity-95 transition">
+              데모 문의 미리보기 테스트
+            </button>
+
+            <!-- 제출 결과 메시지 박스 (스크린 리더 알림 지원 및 실제 접수 오인 방지) -->
+            <div
+              id="formFeedback"
+              role="status"
+              aria-live="polite"
+              class="hidden p-4 rounded-xl bg-amber/10 border border-amber/30 text-forest text-sm font-semibold leading-relaxed break-keep"
+            ></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="bg-[#10241A] text-mist/70 text-center py-8 px-4 text-xs sm:text-sm break-keep">
+    © 2026 SUNMOON EXPEDITION (선문대 사냥꾼들). All rights reserved. | 본 페이지의 연락처 및 예약 링크는 데모용입니다.
+  </footer>
+
+  <!-- 모바일 하단 고정 문의/예약 버튼 바 (본문 가림 방지를 위해 body에 pb-24 적용됨) -->
+  <div role="region" aria-label="모바일 빠른 문의 및 예약 바" class="fixed bottom-0 inset-x-0 z-50 md:hidden bg-forest/95 backdrop-blur-md border-t border-mist/15 px-3.5 py-2.5 shadow-2xl">
+    <div class="flex items-center gap-2 max-w-lg mx-auto">
+      <a
+        href="tel:041-530-0000"
+        aria-label="전화 문의 (데모)"
+        class="flex-1 py-3 px-2.5 rounded-xl bg-white text-forest font-bold text-xs text-center shadow active:scale-95 transition truncate"
+      >
+        전화 문의 (데모)
+      </a>
+      <a
+        href="https://forms.gle/sunmoon-smarttech-demo"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="크루 예약 및 문의하기 (데모, 새 창)"
+        class="cta-pulse-twice flex-[1.5] py-3 px-3 rounded-xl bg-amber text-white font-extrabold text-xs sm:text-sm text-center shadow-lg active:scale-95 transition truncate"
+      >
+        크루 예약/문의 (데모)
+      </a>
+    </div>
+  </div>
+
+  <!-- 인터랙션 스크립트 -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const isReducedMotion = () => reducedMotionQuery.matches;
+      const isMobile = () => window.innerWidth < 768;
+
+      // 1. 모바일 내비게이션 토글 (키보드 ESC 닫기 및 aria-expanded 동기화 포함)
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileMenu = document.getElementById('mobileMenu');
+
+      function closeMobileMenu() {
+        if (!menuToggle || !mobileMenu) return;
+        mobileMenu.classList.add('hidden');
+        mobileMenu.classList.remove('flex');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', '내비게이션 메뉴 열기');
+      }
+
+      if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener('click', () => {
+          const isOpen = mobileMenu.classList.toggle('flex');
+          mobileMenu.classList.toggle('hidden', !isOpen);
+          menuToggle.setAttribute('aria-expanded', String(isOpen));
+          menuToggle.setAttribute('aria-label', isOpen ? '내비게이션 메뉴 닫기' : '내비게이션 메뉴 열기');
+        });
+
+        mobileMenu.querySelectorAll('a').forEach(link => {
+          link.addEventListener('click', closeMobileMenu);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && mobileMenu.classList.contains('flex')) {
+            closeMobileMenu();
+            menuToggle.focus();
+          }
+        });
+      }
+
+      // 2. IntersectionObserver 기반 Scroll Reveal (한 번씩 부드럽게 등장, 모바일/모션감소 시 즉시 표시)
+      const revealItems = document.querySelectorAll('.reveal-item');
+      const showAllRevealItems = () => revealItems.forEach(el => el.classList.add('is-visible'));
+
+      if (!isReducedMotion() && !isMobile() && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, {
+          threshold: 0.12,
+          rootMargin: '0px 0px -30px 0px'
+        });
+
+        revealItems.forEach(el => observer.observe(el));
+      } else {
+        showAllRevealItems();
+      }
+
+      // 3. 메인 배경 약한 Parallax 효과 (데스크톱 전용 & prefers-reduced-motion 실시간 감지 준수)
+      const heroBg = document.getElementById('heroParallaxBg');
+      if (heroBg) {
+        let ticking = false;
+        const updateParallax = () => {
+          if (isReducedMotion() || isMobile()) {
+            heroBg.style.transform = 'none';
+            return;
+          }
+          if (!ticking) {
+            window.requestAnimationFrame(() => {
+              const scrolled = window.scrollY;
+              if (scrolled < 900) {
+                heroBg.style.transform = `translateY(${scrolled * 0.18}px)`;
+              }
+              ticking = false;
+            });
+            ticking = true;
+          }
+        };
+
+        window.addEventListener('scroll', updateParallax, { passive: true });
+        window.addEventListener('resize', updateParallax, { passive: true });
+        reducedMotionQuery.addEventListener('change', () => {
+          if (isReducedMotion()) {
+            heroBg.style.transform = 'none';
+            showAllRevealItems();
+          }
+        });
+      }
+
+      // 4. 데모 문의 폼 시뮬레이션 (실제 서버 전송 아님을 명확히 고지)
+      const applyForm = document.getElementById('applyForm');
+      const formFeedback = document.getElementById('formFeedback');
+
+      if (applyForm && formFeedback) {
+        applyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('applicantName').value.trim();
+          const track = document.getElementById('trackSelect').value;
+
+          formFeedback.textContent = `[데모 화면 안내] ${name}님의 '${track}' 입력이 화면에서 확인되었습니다. 본 폼은 시연용이며 실제 접수가 이루어지지 않습니다.`;
+          formFeedback.classList.remove('hidden');
+          applyForm.reset();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
